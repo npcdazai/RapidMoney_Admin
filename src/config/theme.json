@@ -1,0 +1,45 @@
+{
+  "token": {
+    "borderRadius": 8,
+    "fontSize": 13,
+    "fontFamily": "'Inter', sans-serif;",
+    "colorPrimary": "#000000",
+    "colorInfo": "#000000",
+    "colorTextBase": "#111111"
+  },
+  "components": {
+    "Input": {
+      "fontSizeLG": 14
+    },
+    "Button": {
+      "contentFontSizeLG": 14
+    },
+     "Menu": {
+      "iconSize": 16,
+      "itemHeight": 32,
+      "itemBg": "rgba(255, 255, 255, 0)",
+      "subMenuItemBg": "rgba(0, 0, 0, 0)",
+      "colorSplit": "rgba(0, 0, 0, 0)",
+      "itemSelectedBg": "#ffffff2e",
+      "itemBorderRadius": 7,
+      "fontSize": 13,
+      "itemColor": "#ffffff",
+      "groupTitleColor": "#ffffff87",
+      "itemSelectedColor": "rgb(255,255,255)",
+      "itemHoverBg": "transparent",
+      "itemHoverColor": "rgb(255,255,255)"
+    },
+    "Table": {
+      "cellPaddingBlockSM": 6,
+      "cellPaddingInlineSM": 10,
+      "cellPaddingBlockMD": 10,
+      "cellPaddingInlineMD": 16
+    },
+    "Pagination": {
+      "itemSize": 32
+    },
+     "Select": {
+      "optionSelectedBg": "rgb(214,214,214)"
+    }
+  }
+}
