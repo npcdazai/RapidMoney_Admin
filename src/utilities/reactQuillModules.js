@@ -2,20 +2,76 @@ import requests from "../utilities/api";
 import endpoints from "../constants/endpoints";
 import "react-quill-new/dist/quill.snow.css";
 import ReactDOMServer from "react-dom/server";
-import { PiVideoFill } from "react-icons/pi";
-// import { FaCheck } from 'react-icons/fa6';
+import { PiVideoFill, PiCodeBold } from "react-icons/pi";
 import Quill from "quill";
-
-// const Quill = require("quill");
 
 const videoIcon = ReactDOMServer.renderToStaticMarkup(
   <PiVideoFill size={22} />
 );
 
-// const customBulletSVG = ReactDOMServer.renderToStaticMarkup(<FaCheck size={18} />);
-// icons["list"]["bullet"] = customBulletSVG;
+const embedCodeIcon = ReactDOMServer.renderToStaticMarkup(
+  <PiCodeBold size={20} />
+);
 
+// Register custom icons
 Quill.import("ui/icons")["iframe"] = videoIcon;
+Quill.import("ui/icons")["embedCode"] = embedCodeIcon;
+
+// Register custom EmbedCodeBlot to hold raw scripts, iframes, and widget embeds
+const BlockEmbed = Quill.import("blots/block/embed");
+
+class EmbedCodeBlot extends BlockEmbed {
+  static create(value) {
+    const node = super.create();
+    node.setAttribute("contenteditable", "false");
+    node.setAttribute("data-embed-code", encodeURIComponent(value));
+    node.setAttribute("data-custom-embed", "true");
+
+    const preview = String(value).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    node.innerHTML = `
+      <div style="padding: 10px 14px; background: #f0f7ff; border: 1px dashed #1890ff; border-radius: 6px; margin: 8px 0; font-family: monospace; font-size: 12px; color: #003a8c; user-select: none; cursor: pointer;" title="Click to edit embed code">
+        <div style="font-weight: bold; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
+          <span>&lt;/&gt; Embedded Script / Code</span>
+          <span style="font-size: 11px; font-weight: normal; color: #1890ff;">Click to edit</span>
+        </div>
+        <div style="color: #595959; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #ffffff; padding: 4px 8px; border-radius: 4px; border: 1px solid #d9d9d9;">
+          ${preview}
+        </div>
+      </div>
+    `;
+
+    // Click to edit or delete embed code
+    node.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const current = decodeURIComponent(node.getAttribute("data-embed-code") || "");
+      const updated = prompt("Edit embed code / script (leave blank to delete):", current);
+      if (updated !== null) {
+        if (!updated.trim()) {
+          node.remove();
+        } else {
+          node.setAttribute("data-embed-code", encodeURIComponent(updated.trim()));
+          const previewDiv = node.querySelector("div > div:last-child");
+          if (previewDiv) {
+            previewDiv.textContent = updated.trim();
+          }
+        }
+      }
+    });
+
+    return node;
+  }
+
+  static value(node) {
+    const raw = node.getAttribute("data-embed-code");
+    return raw ? decodeURIComponent(raw) : node.innerHTML;
+  }
+}
+
+EmbedCodeBlot.blotName = "embedCode";
+EmbedCodeBlot.tagName = "div";
+EmbedCodeBlot.className = "blog-embed-wrapper";
+
+Quill.register(EmbedCodeBlot, true);
 
 const handleImageUpload = function () {
   const input = document.createElement("input");
@@ -33,8 +89,6 @@ const handleImageUpload = function () {
 
       try {
         const response = await uploadImageToApi(file);
-        // console.log('response.data.url',response.data?.[0]?.url)
-
         const imageUrl = response.data?.[0]?.url;
         editor.deleteText(range.index, 7);
 
@@ -42,7 +96,6 @@ const handleImageUpload = function () {
         editor.setSelection(range.index + 1);
       } catch (error) {
         console.error("Image upload failed:", error);
-
         editor.deleteText(range.index, 7);
       }
     }
@@ -80,7 +133,6 @@ const fetchVideoDetails = async (videoId) => {
     }
 
     const videoDetails = await response.json();
-    // console.log(videoDetails);
     return videoDetails;
   } catch (error) {
     console.error("Failed to fetch video details:", error.message);
@@ -163,6 +215,21 @@ const handleIframeInsert = function () {
   editor.setSelection(range.index + 1);
 };
 
+const handleEmbedCodeInsert = function () {
+  const editor = this.quill;
+  const range = editor.getSelection(true) || { index: editor.getLength() };
+
+  const code = prompt(
+    "Paste your embed code or script (<script>, <iframe>, or widget snippet):"
+  );
+  if (!code || !code.trim()) {
+    return;
+  }
+
+  const trimmed = code.trim();
+  editor.insertEmbed(range.index, "embedCode", trimmed);
+  editor.setSelection(range.index + 1);
+};
 
 const reactQuillModules = {
   toolbar: {
@@ -172,13 +239,19 @@ const reactQuillModules = {
       [{ list: "ordered" }, { list: "bullet" }],
       [{ color: [] }, { background: [] }],
       // [{ align: [] }],
-      ["link", "image", { iframe: "Embed Iframe" }],
+      [
+        "link",
+        "image",
+        { iframe: "Embed Iframe" },
+        { embedCode: "Embed Script / Code" },
+      ],
       ["code-block"],
       ["clean"],
     ],
     handlers: {
       image: handleImageUpload,
       iframe: handleIframeInsert,
+      embedCode: handleEmbedCodeInsert,
     },
   },
 };
