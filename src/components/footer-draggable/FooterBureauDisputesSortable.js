@@ -89,7 +89,7 @@ const FooterBureauDisputesSortable = ({ setData, form }) => {
       setData={setData}
       formField="bureau_disputes_links"
       renderContent={renderLinkContent}
-      cardTitle="Bureau Disputes Link"
+      cardTitle="Dispute Portal Link"
       addContent={true}
       showRemoveOption={true}
     />

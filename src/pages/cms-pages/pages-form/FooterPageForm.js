@@ -154,7 +154,7 @@ const FooterPageForm = ({ mode, formFor = {}, editLayout, title }) => {
           {/* Company Link */}
           <Col span={24} style={{ marginBottom: 30 }}>
             <Card size="small" title="Company Links" type="inner">
-              <FooterCompanySortable  setData={setData} form={form} />
+              <FooterCompanySortable setData={setData} form={form} />
               {/* <Form.List name="company_links">
                 {(fields, { add, remove }) => (
                   <div
@@ -420,7 +420,7 @@ const FooterPageForm = ({ mode, formFor = {}, editLayout, title }) => {
 
           {/* Bureau Disputes Section */}
           <Col span={24} style={{ marginBottom: 30 }}>
-            <Card size="small" title="Bureau Disputes Links" type="inner">
+            <Card size="small" title="Dispute Portal Links" type="inner">
               <FooterBureauDisputesSortable setData={setData} form={form} />
             </Card>
           </Col>
