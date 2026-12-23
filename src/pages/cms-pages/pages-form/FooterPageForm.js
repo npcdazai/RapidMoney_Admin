@@ -9,6 +9,7 @@ import FooterPageView from "../pages-view/FooterPageView";
 import FooterCompanySortable from "../../../components/footer-draggable/FooterCompanySortable";
 import FooterCopyRightSortable from "../../../components/footer-draggable/FooterCopyRightSortable";
 import FooterProductSortable from "../../../components/footer-draggable/FooterProductSortable";
+import FooterBureauDisputesSortable from "../../../components/footer-draggable/FooterBureauDisputesSortable";
 import StructuredDataSection from "../../../components/StructuredDataSection";
 
 
@@ -414,6 +415,13 @@ const FooterPageForm = ({ mode, formFor = {}, editLayout, title }) => {
                   </div>
                 )}
               </Form.List> */}
+            </Card>
+          </Col>
+
+          {/* Bureau Disputes Section */}
+          <Col span={24} style={{ marginBottom: 30 }}>
+            <Card size="small" title="Bureau Disputes Links" type="inner">
+              <FooterBureauDisputesSortable setData={setData} form={form} />
             </Card>
           </Col>
 

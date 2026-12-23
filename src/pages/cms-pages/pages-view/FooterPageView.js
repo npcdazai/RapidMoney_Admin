@@ -11,7 +11,7 @@ const renderLink = (link) => {
 
 const FooterPageView = ({ data }) => {
   console.log(data)
-  const { social_link = {}, company_links = [], product_links = [], support = {}, copyright = {} } = data;
+  const { social_link = {}, company_links = [], product_links = [], bureau_disputes_links = [], support = {}, copyright = {} } = data;
 
   return (
     <div style={{ padding: '24px' }}>
@@ -88,6 +88,20 @@ const FooterPageView = ({ data }) => {
               <Card size="small" type="inner" style={{ height: "100%" }}>
                 <Text strong>{item.link_name}</Text><br />
                 {/* <Text type="secondary">({item.link_type})</Text><br /> */}
+                {renderLink(item.redirect_path)}
+              </Card>
+            </Col>
+          ))}
+        </Row>
+      </Card>
+
+      {/* Bureau Disputes Links */}
+      <Card title="Bureau Disputes Links" style={{ marginBottom: 24 }} size="small" type="inner">
+        <Row gutter={[16, 16]}>
+          {bureau_disputes_links.map((item, index) => (
+            <Col span={8} key={index}>
+              <Card size="small" type="inner" style={{ height: "100%" }}>
+                <Text strong>{item.link_name}</Text><br />
                 {renderLink(item.redirect_path)}
               </Card>
             </Col>
