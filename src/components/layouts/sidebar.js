@@ -57,10 +57,21 @@ const hasPermission = (userPermissions, requiredPermissions) => {
   return requiredPermissions.some(perm => userPermissions.includes(perm));
 };
 
+const hasRequiredRole = (user, requiredRoles) => {
+  if (!requiredRoles || requiredRoles.length === 0) {
+    return true;
+  }
+  const userRoles = (user?.roles || []).map((r) => r.name);
+  return requiredRoles.some((role) => userRoles.includes(role));
+};
+
 const getAvailableMenus = (menus, currentPath, userContext) => {
   const userPermissions = getUserPermissions(userContext?.user);
 
   return menus.filter((menuItem) => {
+    if (!hasRequiredRole(userContext?.user, menuItem?.requiredRoles)) {
+      return false;
+    }
     if (menuItem.children?.length > 0) {
       menuItem.children = getAvailableMenus(
         menuItem.children,

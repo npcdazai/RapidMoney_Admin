@@ -47,6 +47,13 @@ const endpoint = {
   get_user_activity_summary: "/activity-logs/user",
   get_my_activity_logs: "/activity-logs/my-logs",
   cleanup_old_logs: "/activity-logs/cleanup",
+  // Themes Endpoints
+  get_themes: "/theme/list",
+  get_theme: "/theme/get",
+  add_theme: "/theme/create",
+  update_theme: "/theme/update",
+  activate_theme: "/theme/activate",
+  delete_theme: "/theme/delete",
 };
 
 export default endpoint;

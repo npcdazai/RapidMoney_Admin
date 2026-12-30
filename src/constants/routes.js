@@ -14,6 +14,8 @@ const AddBlog = lazy(() => import("../pages/blogs/add"));
 const RoleList = lazy(() => import("../pages/role-management/list"));
 const AddRole = lazy(() => import("../pages/role-management/add"));
 const ActivityLogs = lazy(() => import("../pages/activity-logs/list"));
+const ThemesList = lazy(() => import("../pages/themes/list"));
+const AddTheme = lazy(() => import("../pages/themes/add"));
 
 const routes = {
   LOGIN: {
@@ -137,6 +139,28 @@ const routes = {
     component: ActivityLogs,
     withSidebar: true,
     pageTitle: "Activity Logs",
+    requireLogin: true,
+  },
+  // Themes Routes (Admin only)
+  THEMES: {
+    path: "/themes",
+    component: ThemesList,
+    withSidebar: true,
+    pageTitle: "Themes",
+    requireLogin: true,
+  },
+  ADD_THEME: {
+    path: "/add-theme",
+    component: AddTheme,
+    withSidebar: true,
+    pageTitle: "Add Theme",
+    requireLogin: true,
+  },
+  EDIT_THEME: {
+    path: "/edit-theme/:id",
+    component: AddTheme,
+    withSidebar: true,
+    pageTitle: "Edit Theme",
     requireLogin: true,
   },
 };

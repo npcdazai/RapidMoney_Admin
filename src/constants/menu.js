@@ -6,6 +6,7 @@ import { RiPagesLine } from "react-icons/ri";
 import { RiFileEditLine } from "react-icons/ri";
 import { RiShieldUserLine } from "react-icons/ri";
 import { RiHistoryLine } from "react-icons/ri";
+import { RiPaletteLine } from "react-icons/ri";
 
 const menus = [
   {
@@ -37,7 +38,7 @@ const menus = [
   {
     icon: <MdOutlineInventory />,
     label: "CMS",
-    requiredPermissions: ["cms.view", "blogs.view"],
+    requiredPermissions: ["cms.view", "blogs.view", "themes.view"],
     type: "group",
     children: [
       {
@@ -51,6 +52,13 @@ const menus = [
         label: "Blogs",
         requiredPermissions: ["blogs.view"],
         icon: <RiFileEditLine />,
+      },
+      {
+        key: routes.THEMES.path,
+        label: "Themes",
+        requiredPermissions: ["themes.view"],
+        requiredRoles: ["Super Admin", "Admin"],
+        icon: <RiPaletteLine />,
       },
     ],
   },
