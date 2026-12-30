@@ -9,9 +9,11 @@ import {
   InputNumber,
   Result,
   Row,
+  Select,
   Space,
   Switch,
   Typography,
+  Upload,
   message,
 } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
@@ -21,6 +23,7 @@ import { UserContext } from "../../contexts/user";
 import requests from "../../utilities/api";
 import endpoints from "../../constants/endpoints";
 import routes from "../../constants/routes";
+import UploadUtils from "../../utilities/uploadUtils";
 
 const { Title, Paragraph } = Typography;
 
@@ -56,6 +59,25 @@ const COLOR_FIELDS = [
   { key: "borderColor", label: "Border Color (--border-color)" },
 ];
 
+const DEFAULT_DECORATIONS = {
+  enabled: false,
+  scope: "all",
+  showStringLights: false,
+  bannerImage: [],
+  bannerImageUrl: "",
+  bannerLink: "",
+  bannerText: "",
+  bannerSubtext: "",
+  bannerBg: "#F5F3FF",
+  bannerTextColor: "#1E1B4B",
+  ctaText: "",
+  ctaBg: "#6D28D9",
+  ctaTextColor: "#FFFFFF",
+  countdownLabel: "",
+  countdownTarget: "",
+  bannerHeight: 160,
+};
+
 const toHex = (val, fallback) => {
   if (!val) return fallback;
   if (typeof val === "string") return val;
@@ -72,23 +94,27 @@ const AddTheme = () => {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
-  const { user, token } = useContext(UserContext);
+  const { user } = useContext(UserContext);
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [previewColors, setPreviewColors] = useState(DEFAULT_COLORS);
   const [previewRadius, setPreviewRadius] = useState(12);
 
   useEffect(() => {
-    if (!isEdit || !token || !isAdminUser(user)) return;
+    if (!isEdit || !isAdminUser(user)) return;
 
     const loadTheme = async () => {
       try {
         setLoading(true);
-        const api = requests(token);
+        const api = requests();
         const res = await api.get(`${endpoints.get_theme}/${id}`);
-        const theme = res?.data?.data;
+        const theme = res?.data;
         if (theme) {
           const mergedColors = { ...DEFAULT_COLORS, ...(theme.colors || {}) };
+          const mergedDecorations = {
+            ...DEFAULT_DECORATIONS,
+            ...(theme.tokens?.decorations || {}),
+          };
           form.setFieldsValue({
             name: theme.name,
             description: theme.description,
@@ -98,6 +124,7 @@ const AddTheme = () => {
               borderRadius: theme.tokens?.borderRadius ?? 12,
               buttonBorderRadius: theme.tokens?.buttonBorderRadius ?? 8,
               customCss: theme.tokens?.customCss || "",
+              decorations: mergedDecorations,
             },
           });
           setPreviewColors(mergedColors);
@@ -112,7 +139,7 @@ const AddTheme = () => {
     };
 
     loadTheme();
-  }, [id, isEdit, token, user, form]);
+  }, [id, isEdit, user, form]);
 
   if (!isAdminUser(user)) {
     return (
@@ -132,6 +159,12 @@ const AddTheme = () => {
         normalizedColors[key] = toHex(values.colors?.[key], DEFAULT_COLORS[key]);
       }
 
+      const rawDec = values.tokens?.decorations || {};
+      const processedBanner = rawDec.bannerImage?.length
+        ? UploadUtils.processUploadImage(rawDec.bannerImage)
+        : [];
+      const bannerImageUrl =
+        processedBanner?.[0]?.url || rawDec.bannerImageUrl || "";
       const payload = {
         name: values.name,
         description: values.description,
@@ -141,10 +174,34 @@ const AddTheme = () => {
           borderRadius: values.tokens?.borderRadius ?? 12,
           buttonBorderRadius: values.tokens?.buttonBorderRadius ?? 8,
           customCss: values.tokens?.customCss || "",
+          decorations: {
+            enabled: Boolean(rawDec.enabled),
+            scope: rawDec.scope || "all",
+            bannerImage: rawDec.bannerImage || [],
+            bannerImageUrl,
+            showStringLights: Boolean(rawDec.showStringLights),
+            bannerLink: rawDec.bannerLink || "",
+            bannerText: rawDec.bannerText || "",
+            bannerSubtext: rawDec.bannerSubtext || "",
+            bannerBg: toHex(rawDec.bannerBg, DEFAULT_DECORATIONS.bannerBg),
+            bannerTextColor: toHex(
+              rawDec.bannerTextColor,
+              DEFAULT_DECORATIONS.bannerTextColor
+            ),
+            ctaText: rawDec.ctaText || "",
+            ctaBg: toHex(rawDec.ctaBg, DEFAULT_DECORATIONS.ctaBg),
+            ctaTextColor: toHex(
+              rawDec.ctaTextColor,
+              DEFAULT_DECORATIONS.ctaTextColor
+            ),
+            countdownLabel: rawDec.countdownLabel || "",
+            countdownTarget: rawDec.countdownTarget || "",
+            bannerHeight: rawDec.bannerHeight ?? 160,
+          },
         },
       };
 
-      const api = requests(token);
+      const api = requests();
       if (isEdit) {
         await api.put(`${endpoints.update_theme}/${id}`, payload);
         message.success("Theme updated successfully");
@@ -199,6 +256,7 @@ const AddTheme = () => {
                   borderRadius: 12,
                   buttonBorderRadius: 8,
                   customCss: "",
+                  decorations: DEFAULT_DECORATIONS,
                 },
               }}
             >
@@ -276,6 +334,159 @@ const AddTheme = () => {
                   placeholder="e.g., .hero-badge { letter-spacing: 0.04em; }"
                 />
               </Form.Item>
+
+              <Title level={5} style={{ marginTop: 16, marginBottom: 16 }}>
+                Theme Banner
+              </Title>
+              <Row gutter={16}>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="Enable Banner"
+                    name={["tokens", "decorations", "enabled"]}
+                    valuePropName="checked"
+                  >
+                    <Switch checkedChildren="On" unCheckedChildren="Off" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="Top String Lights Garland"
+                    name={["tokens", "decorations", "showStringLights"]}
+                    valuePropName="checked"
+                  >
+                    <Switch checkedChildren="On" unCheckedChildren="Off" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="Show On"
+                    name={["tokens", "decorations", "scope"]}
+                  >
+                    <Select
+                      options={[
+                        { value: "all", label: "All Pages" },
+                        { value: "home", label: "Home Page Only" },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Row gutter={16}>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    label="Upload Banner Image"
+                    name={["tokens", "decorations", "bannerImage"]}
+                    {...UploadUtils.formItemProps}
+                    wrapperCol={{ span: 24 }}
+                  >
+                    <Upload {...UploadUtils.buttonPreviewProps}>
+                      <UploadUtils.CardContent />
+                    </Upload>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    label="Or Banner Image URL"
+                    name={["tokens", "decorations", "bannerImageUrl"]}
+                  >
+                    <Input placeholder="https://www.rapidmoney.in/uploads/banner.png" />
+                  </Form.Item>
+                  <Form.Item
+                    label="Banner Click Link (Optional)"
+                    name={["tokens", "decorations", "bannerLink"]}
+                  >
+                    <Input placeholder="e.g., /apply or https://www.rapidmoney.in/instant-personal-loan" />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Row gutter={16}>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    label="Banner Heading (Optional)"
+                    name={["tokens", "decorations", "bannerText"]}
+                  >
+                    <Input placeholder="e.g., New year, new plans. Get going." />
+                  </Form.Item>
+                  <Form.Item
+                    label="Banner Subtext (Optional)"
+                    name={["tokens", "decorations", "bannerSubtext"]}
+                  >
+                    <Input placeholder="e.g., Here's to fresh starts and goals within reach." />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={6}>
+                  <Form.Item
+                    label="Banner BG"
+                    name={["tokens", "decorations", "bannerBg"]}
+                  >
+                    <ColorPicker showText format="hex" />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={6}>
+                  <Form.Item
+                    label="Banner Text Color"
+                    name={["tokens", "decorations", "bannerTextColor"]}
+                  >
+                    <ColorPicker showText format="hex" />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Row gutter={16}>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    label="Countdown Label (Optional)"
+                    name={["tokens", "decorations", "countdownLabel"]}
+                  >
+                    <Input placeholder="e.g., New Year 2027 in" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    label="Countdown Target Date & Time (ISO)"
+                    name={["tokens", "decorations", "countdownTarget"]}
+                  >
+                    <Input placeholder="e.g., 2027-01-01T00:00:00+05:30" />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Row gutter={16}>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="CTA Button Text (Optional)"
+                    name={["tokens", "decorations", "ctaText"]}
+                  >
+                    <Input placeholder="e.g., Apply Now" />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={5}>
+                  <Form.Item
+                    label="CTA BG"
+                    name={["tokens", "decorations", "ctaBg"]}
+                  >
+                    <ColorPicker showText format="hex" />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={5}>
+                  <Form.Item
+                    label="CTA Text"
+                    name={["tokens", "decorations", "ctaTextColor"]}
+                  >
+                    <ColorPicker showText format="hex" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={6}>
+                  <Form.Item
+                    label="Banner Height (px)"
+                    name={["tokens", "decorations", "bannerHeight"]}
+                  >
+                    <InputNumber min={48} max={240} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+              </Row>
 
               <Space>
                 <Button type="primary" htmlType="submit" loading={loading}>

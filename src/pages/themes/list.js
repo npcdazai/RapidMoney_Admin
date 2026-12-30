@@ -28,33 +28,33 @@ const isAdminUser = (user) =>
 
 const ThemesList = () => {
   const navigate = useNavigate();
-  const { user, token } = useContext(UserContext);
+  const { user } = useContext(UserContext);
   const [themes, setThemes] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const fetchThemes = useCallback(async () => {
     try {
       setLoading(true);
-      const api = requests(token);
+      const api = requests();
       const res = await api.get(endpoints.get_themes);
-      setThemes(res?.data?.data || []);
+      setThemes(Array.isArray(res?.data) ? res.data : []);
     } catch (err) {
       console.error("Failed to fetch themes:", err);
       message.error("Failed to load themes");
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
-    if (token && isAdminUser(user)) {
+    if (isAdminUser(user)) {
       fetchThemes();
     }
-  }, [token, user, fetchThemes]);
+  }, [user, fetchThemes]);
 
   const handleActivate = async (id) => {
     try {
-      const api = requests(token);
+      const api = requests();
       await api.put(`${endpoints.activate_theme}/${id}`, {});
       message.success("Theme activated successfully");
       fetchThemes();
@@ -66,7 +66,7 @@ const ThemesList = () => {
 
   const handleDelete = async (id) => {
     try {
-      const api = requests(token);
+      const api = requests();
       await api.del(`${endpoints.delete_theme}/${id}`);
       message.success("Theme deleted successfully");
       fetchThemes();
@@ -203,8 +203,8 @@ const ThemesList = () => {
     >
       <PageHeader
         title="Website Themes"
-        extra={
-          <PermissionChecker requiredPermissions={["themes.create"]}>
+        actions={[
+          <PermissionChecker key="add-theme" requiredPermissions={["themes.create"]}>
             <Button
               type="primary"
               icon={<PlusOutlined />}
@@ -212,8 +212,8 @@ const ThemesList = () => {
             >
               Add Theme
             </Button>
-          </PermissionChecker>
-        }
+          </PermissionChecker>,
+        ]}
       />
       <Card>
         <Table
