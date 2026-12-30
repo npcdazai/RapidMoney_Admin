@@ -1,0 +1,94 @@
+/* Its own band above the header, so it never covers the logo or menu.
+   Page sections pull up slightly under the header; stay above them. */
+.garland {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.garland svg {
+  flex: none;
+}
+
+/* A glint of light running along the thread. */
+.glint {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.06 0.94;
+  animation: garlandRun calc(5s * var(--garland-speed, 1)) linear infinite;
+}
+
+/* Charms swing from the point where they are tied on. */
+.charm {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: garlandSwing calc(3.6s * var(--garland-speed, 1)) ease-in-out infinite;
+}
+
+.charm text {
+  font-size: 21px;
+  font-weight: 800;
+  text-anchor: middle;
+  stroke-linejoin: round;
+}
+
+.ornament {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: garlandTwinkle calc(2.8s * var(--garland-speed, 1)) ease-in-out infinite;
+}
+
+/* Uploaded picture: sways from its top edge. Wider than the band so the
+   sway never uncovers the sides. */
+.picture {
+  flex: none;
+  width: calc(100% + 16px);
+  height: 100%;
+  background-position: top center;
+  transform-origin: top;
+  animation: garlandSway calc(4.5s * var(--garland-speed, 1)) ease-in-out infinite;
+}
+
+@keyframes garlandSway {
+  0%, 100% { transform: skewX(-2deg); }
+  50% { transform: skewX(2deg); }
+}
+
+@keyframes garlandRun {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes garlandSwing {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+
+@keyframes garlandTwinkle {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.6); opacity: 0.55; }
+}
+
+/* Animation switched off in the admin theme. */
+.still .glint {
+  display: none;
+}
+
+.still .charm,
+.still .picture,
+.still .ornament {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glint,
+  .charm,
+  .picture,
+  .ornament {
+    animation: none;
+  }
+}

@@ -10,6 +10,7 @@ import {
   Result,
   Row,
   Select,
+  Slider,
   Space,
   Switch,
   Typography,
@@ -24,6 +25,7 @@ import requests from "../../utilities/api";
 import endpoints from "../../constants/endpoints";
 import routes from "../../constants/routes";
 import UploadUtils from "../../utilities/uploadUtils";
+import Garland from "./Garland";
 
 const { Title, Paragraph } = Typography;
 
@@ -63,6 +65,28 @@ const DEFAULT_DECORATIONS = {
   enabled: false,
   scope: "all",
   showStringLights: false,
+  garlandText: "",
+  garlandOrnament: "star",
+  garlandColor: "#E3B14F",
+  garlandAccentColor: "#79CA00",
+  garlandMatchHero: true,
+  garlandBg: "#000010",
+  garlandScope: "all",
+  garlandType: "design",
+  garlandPicture: [],
+  garlandImageFit: "repeat",
+  garlandImageHeight: 70,
+  garlandImage: [],
+  garlandThreadColor: "#C39844",
+  garlandOrnamentColor: "#E3B14F",
+  garlandHeight: 40,
+  garlandDip: 9,
+  garlandSpacing: 26,
+  garlandOrnamentCount: 2,
+  garlandOrnamentSize: 100,
+  garlandAnimate: true,
+  garlandGlint: true,
+  garlandSpeed: "normal",
   bannerImage: [],
   bannerImageUrl: "",
   bannerLink: "",
@@ -85,6 +109,55 @@ const toHex = (val, fallback) => {
   return fallback;
 };
 
+const GARLAND_COLORS = [
+  { key: "garlandColor", label: "Text Color" },
+  { key: "garlandThreadColor", label: "Thread Color" },
+  { key: "garlandOrnamentColor", label: "Ornament Color 1" },
+  { key: "garlandAccentColor", label: "Ornament Color 2" },
+];
+
+// Limits match the ones the website applies in Garland.js.
+const GARLAND_SLIDERS = [
+  { key: "garlandHeight", label: "Garland Height (px)", min: 30, max: 90 },
+  { key: "garlandDip", label: "Thread Curve", min: 0, max: 24 },
+  { key: "garlandSpacing", label: "Letter Spacing", min: 22, max: 44 },
+  { key: "garlandOrnamentCount", label: "Ornaments Each Side", min: 0, max: 5 },
+  { key: "garlandOrnamentSize", label: "Ornament Size (%)", min: 50, max: 160 },
+];
+
+// Form values -> what is saved with the theme (and shown in the preview).
+const getGarlandValues = (dec) => {
+  const values = {
+    showStringLights: Boolean(dec.showStringLights),
+    garlandScope: dec.garlandScope || DEFAULT_DECORATIONS.garlandScope,
+    garlandType: dec.garlandType || DEFAULT_DECORATIONS.garlandType,
+    garlandPicture: UploadUtils.processUploadImage(dec.garlandPicture) || [],
+    garlandImageFit: dec.garlandImageFit || DEFAULT_DECORATIONS.garlandImageFit,
+    garlandImageHeight:
+      dec.garlandImageHeight ?? DEFAULT_DECORATIONS.garlandImageHeight,
+    garlandText: dec.garlandText?.trim() || "",
+    garlandOrnament: dec.garlandOrnament || DEFAULT_DECORATIONS.garlandOrnament,
+    garlandImage: UploadUtils.processUploadImage(dec.garlandImage) || [],
+    garlandAnimate: dec.garlandAnimate !== false,
+    garlandGlint: dec.garlandGlint !== false,
+    garlandSpeed: dec.garlandSpeed || DEFAULT_DECORATIONS.garlandSpeed,
+  };
+  values.garlandMatchHero = dec.garlandMatchHero !== false;
+  values.garlandBg = toHex(dec.garlandBg, DEFAULT_DECORATIONS.garlandBg);
+  GARLAND_COLORS.forEach(({ key }) => {
+    values[key] = toHex(dec[key], DEFAULT_DECORATIONS[key]);
+  });
+  GARLAND_SLIDERS.forEach(({ key }) => {
+    values[key] = dec[key] ?? DEFAULT_DECORATIONS[key];
+  });
+  return values;
+};
+
+const requireImage = (_, files) =>
+  UploadUtils.processUploadImage(files)?.[0]?.url
+    ? Promise.resolve()
+    : Promise.reject(new Error("Please upload an image"));
+
 const isAdminUser = (user) =>
   (user?.roles || []).some((role) =>
     ["Super Admin", "Admin", "Full Admin Access"].includes(role.name)
@@ -99,6 +172,8 @@ const AddTheme = () => {
   const [loading, setLoading] = useState(false);
   const [previewColors, setPreviewColors] = useState(DEFAULT_COLORS);
   const [previewRadius, setPreviewRadius] = useState(12);
+  const decorations = Form.useWatch(["tokens", "decorations"], form) || {};
+  const isPictureGarland = decorations.garlandType === "image";
 
   useEffect(() => {
     if (!isEdit || !isAdminUser(user)) return;
@@ -113,6 +188,8 @@ const AddTheme = () => {
           const mergedColors = { ...DEFAULT_COLORS, ...(theme.colors || {}) };
           const mergedDecorations = {
             ...DEFAULT_DECORATIONS,
+            garlandAccentColor: mergedColors.primaryColor,
+            garlandScope: theme.tokens?.decorations?.scope || "all",
             ...(theme.tokens?.decorations || {}),
           };
           form.setFieldsValue({
@@ -179,7 +256,7 @@ const AddTheme = () => {
             scope: rawDec.scope || "all",
             bannerImage: rawDec.bannerImage || [],
             bannerImageUrl,
-            showStringLights: Boolean(rawDec.showStringLights),
+            ...getGarlandValues(rawDec),
             bannerLink: rawDec.bannerLink || "",
             bannerText: rawDec.bannerText || "",
             bannerSubtext: rawDec.bannerSubtext || "",
@@ -336,6 +413,223 @@ const AddTheme = () => {
               </Form.Item>
 
               <Title level={5} style={{ marginTop: 16, marginBottom: 16 }}>
+                Top Garland
+              </Title>
+              {decorations.showStringLights && (
+                <div
+                  style={{ borderRadius: 8, overflow: "hidden", marginBottom: 16 }}
+                >
+                  <Garland
+                    decorations={getGarlandValues(decorations)}
+                    heroColor={previewColors.darkBg}
+                  />
+                </div>
+              )}
+              <Row gutter={16}>
+                <Col xs={12} sm={8}>
+                  <Form.Item
+                    label="Show Garland"
+                    name={["tokens", "decorations", "showStringLights"]}
+                    valuePropName="checked"
+                  >
+                    <Switch checkedChildren="On" unCheckedChildren="Off" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="Garland Type"
+                    name={["tokens", "decorations", "garlandType"]}
+                  >
+                    <Select
+                      options={[
+                        { value: "design", label: "Text & Ornaments" },
+                        { value: "image", label: "My Own PNG Image" },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={8}>
+                  <Form.Item
+                    label="Show Garland On"
+                    name={["tokens", "decorations", "garlandScope"]}
+                  >
+                    <Select
+                      options={[
+                        { value: "all", label: "All Pages" },
+                        { value: "home", label: "Home Page Only" },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={8}>
+                  <Form.Item
+                    label="Animate"
+                    name={["tokens", "decorations", "garlandAnimate"]}
+                    valuePropName="checked"
+                  >
+                    <Switch checkedChildren="On" unCheckedChildren="Off" />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={8}>
+                  <Form.Item
+                    label="Speed"
+                    name={["tokens", "decorations", "garlandSpeed"]}
+                  >
+                    <Select
+                      options={[
+                        { value: "slow", label: "Slow" },
+                        { value: "normal", label: "Normal" },
+                        { value: "fast", label: "Fast" },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={8}>
+                  <Form.Item
+                    label="Match Hero Background"
+                    name={["tokens", "decorations", "garlandMatchHero"]}
+                    valuePropName="checked"
+                  >
+                    <Switch checkedChildren="On" unCheckedChildren="Off" />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={8}>
+                  <Form.Item
+                    label="Background Color"
+                    name={["tokens", "decorations", "garlandBg"]}
+                    hidden={decorations.garlandMatchHero !== false}
+                  >
+                    <ColorPicker showText format="hex" disabledAlpha />
+                  </Form.Item>
+                </Col>
+              </Row>
+              {/* Both groups stay mounted so switching type never loses settings. */}
+              <div style={{ display: isPictureGarland ? "block" : "none" }}>
+                <Form.Item
+                  label="Garland Image"
+                  name={["tokens", "decorations", "garlandPicture"]}
+                  extra="PNG with a transparent background, up to 5 MB. A wide strip whose left and right edges match repeats without a visible join."
+                  rules={
+                    isPictureGarland && decorations.showStringLights
+                      ? [{ validator: requireImage }]
+                      : []
+                  }
+                  {...UploadUtils.formItemProps}
+                >
+                  <Upload {...UploadUtils.buttonPreviewProps}>
+                    <UploadUtils.CardContent />
+                  </Upload>
+                </Form.Item>
+                <Row gutter={24}>
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      label="Image Fit"
+                      name={["tokens", "decorations", "garlandImageFit"]}
+                    >
+                      <Select
+                        options={[
+                          { value: "repeat", label: "Repeat across the page" },
+                          { value: "stretch", label: "Stretch to full width" },
+                          { value: "once", label: "Show once, centered" },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12}>
+                    <Form.Item
+                      label="Image Height (px)"
+                      name={["tokens", "decorations", "garlandImageHeight"]}
+                    >
+                      <Slider min={30} max={200} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+              </div>
+              <div style={{ display: isPictureGarland ? "none" : "block" }}>
+                <Row gutter={16}>
+                  <Col xs={24} sm={8}>
+                    <Form.Item
+                      label="Hanging Text"
+                      name={["tokens", "decorations", "garlandText"]}
+                      extra="Leave empty to show HAPPY NEW YEAR."
+                      rules={isPictureGarland ? [] : [
+                        {
+                          pattern: /^[A-Za-z0-9 ]*$/,
+                          message: "Use English letters, numbers and spaces only",
+                        },
+                      ]}
+                    >
+                      <Input
+                        maxLength={14}
+                        showCount
+                        placeholder="e.g., 2027 or DIWALI"
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={12} sm={8}>
+                    <Form.Item
+                      label="Ornament"
+                      name={["tokens", "decorations", "garlandOrnament"]}
+                    >
+                      <Select
+                        options={[
+                          { value: "star", label: "Stars" },
+                          { value: "coin", label: "Rupee Coins" },
+                          { value: "diya", label: "Diyas" },
+                          { value: "heart", label: "Hearts" },
+                          { value: "image", label: "My Own Image" },
+                          { value: "none", label: "None" },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={12} sm={8}>
+                    <Form.Item
+                      label="Running Light"
+                      name={["tokens", "decorations", "garlandGlint"]}
+                      valuePropName="checked"
+                    >
+                      <Switch checkedChildren="On" unCheckedChildren="Off" />
+                    </Form.Item>
+                  </Col>
+                </Row>
+                <Form.Item
+                  label="Ornament Image"
+                  name={["tokens", "decorations", "garlandImage"]}
+                  hidden={decorations.garlandOrnament !== "image"}
+                  extra="A small square PNG with a transparent background works best."
+                  rules={
+                    !isPictureGarland && decorations.garlandOrnament === "image"
+                      ? [{ validator: requireImage }]
+                      : []
+                  }
+                  {...UploadUtils.formItemProps}
+                >
+                  <Upload {...UploadUtils.buttonPreviewProps}>
+                    <UploadUtils.CardContent />
+                  </Upload>
+                </Form.Item>
+                <Row gutter={16}>
+                  {GARLAND_COLORS.map(({ key, label }) => (
+                    <Col xs={12} sm={8} key={key}>
+                      <Form.Item label={label} name={["tokens", "decorations", key]}>
+                        <ColorPicker showText format="hex" disabledAlpha />
+                      </Form.Item>
+                    </Col>
+                  ))}
+                </Row>
+                <Row gutter={24}>
+                  {GARLAND_SLIDERS.map(({ key, label, min, max }) => (
+                    <Col xs={24} sm={8} key={key}>
+                      <Form.Item label={label} name={["tokens", "decorations", key]}>
+                        <Slider min={min} max={max} />
+                      </Form.Item>
+                    </Col>
+                  ))}
+                </Row>
+              </div>
+
+              <Title level={5} style={{ marginTop: 16, marginBottom: 16 }}>
                 Theme Banner
               </Title>
               <Row gutter={16}>
@@ -350,16 +644,7 @@ const AddTheme = () => {
                 </Col>
                 <Col xs={24} sm={8}>
                   <Form.Item
-                    label="Top String Lights Garland"
-                    name={["tokens", "decorations", "showStringLights"]}
-                    valuePropName="checked"
-                  >
-                    <Switch checkedChildren="On" unCheckedChildren="Off" />
-                  </Form.Item>
-                </Col>
-                <Col xs={24} sm={8}>
-                  <Form.Item
-                    label="Show On"
+                    label="Show Banner On"
                     name={["tokens", "decorations", "scope"]}
                   >
                     <Select
