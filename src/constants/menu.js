@@ -57,7 +57,7 @@ const menus = [
         key: routes.THEMES.path,
         label: "Themes",
         requiredPermissions: ["themes.view"],
-        requiredRoles: ["Super Admin", "Admin"],
+        requiredRoles: ["Super Admin", "Admin", "Full Admin Access"],
         icon: <RiPaletteLine />,
       },
     ],
