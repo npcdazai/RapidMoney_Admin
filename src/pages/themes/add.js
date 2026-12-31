@@ -87,6 +87,14 @@ const DEFAULT_DECORATIONS = {
   garlandAnimate: true,
   garlandGlint: true,
   garlandSpeed: "normal",
+  sparklesEnabled: false,
+  sparkleType: "star",
+  sparkleImage: [],
+  sparkleColor: "#F59E0B",
+  sparkleIntensity: "medium",
+  sparkleSpeed: "normal",
+  sparkleSize: 16,
+  sparkleScope: "all",
   bannerImage: [],
   bannerImageUrl: "",
   bannerLink: "",
@@ -153,6 +161,17 @@ const getGarlandValues = (dec) => {
   return values;
 };
 
+const getSparkleValues = (dec) => ({
+  sparklesEnabled: Boolean(dec.sparklesEnabled),
+  sparkleType: dec.sparkleType || DEFAULT_DECORATIONS.sparkleType,
+  sparkleImage: UploadUtils.processUploadImage(dec.sparkleImage) || [],
+  sparkleColor: toHex(dec.sparkleColor, DEFAULT_DECORATIONS.sparkleColor),
+  sparkleIntensity: dec.sparkleIntensity || DEFAULT_DECORATIONS.sparkleIntensity,
+  sparkleSpeed: dec.sparkleSpeed || DEFAULT_DECORATIONS.sparkleSpeed,
+  sparkleSize: dec.sparkleSize ?? DEFAULT_DECORATIONS.sparkleSize,
+  sparkleScope: dec.sparkleScope || DEFAULT_DECORATIONS.sparkleScope,
+});
+
 const requireImage = (_, files) =>
   UploadUtils.processUploadImage(files)?.[0]?.url
     ? Promise.resolve()
@@ -174,6 +193,7 @@ const AddTheme = () => {
   const [previewRadius, setPreviewRadius] = useState(12);
   const decorations = Form.useWatch(["tokens", "decorations"], form) || {};
   const isPictureGarland = decorations.garlandType === "image";
+  const isCustomSparkle = decorations.sparkleType === "image";
 
   useEffect(() => {
     if (!isEdit || !isAdminUser(user)) return;
@@ -257,6 +277,7 @@ const AddTheme = () => {
             bannerImage: rawDec.bannerImage || [],
             bannerImageUrl,
             ...getGarlandValues(rawDec),
+            ...getSparkleValues(rawDec),
             bannerLink: rawDec.bannerLink || "",
             bannerText: rawDec.bannerText || "",
             bannerSubtext: rawDec.bannerSubtext || "",
@@ -769,6 +790,115 @@ const AddTheme = () => {
                     name={["tokens", "decorations", "bannerHeight"]}
                   >
                     <InputNumber min={48} max={240} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Title level={5} style={{ marginTop: 16, marginBottom: 16 }}>
+                Falling Sparkles
+              </Title>
+              <Row gutter={16}>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="Enable Falling Sparkles"
+                    name={["tokens", "decorations", "sparklesEnabled"]}
+                    valuePropName="checked"
+                  >
+                    <Switch checkedChildren="On" unCheckedChildren="Off" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="Sparkle Type"
+                    name={["tokens", "decorations", "sparkleType"]}
+                  >
+                    <Select
+                      options={[
+                        { value: "star", label: "4-Point Sparkle" },
+                        { value: "circle", label: "Glowing Orb" },
+                        { value: "confetti", label: "Festive Confetti" },
+                        { value: "snowflake", label: "Snowflake" },
+                        { value: "petal", label: "Flower Petal" },
+                        { value: "image", label: "Custom Uploaded Image" },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={8}>
+                  <Form.Item
+                    label="Show On"
+                    name={["tokens", "decorations", "sparkleScope"]}
+                  >
+                    <Select
+                      options={[
+                        { value: "all", label: "All Pages" },
+                        { value: "home", label: "Home Page Only" },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Form.Item
+                label="Custom Sparkle Image"
+                name={["tokens", "decorations", "sparkleImage"]}
+                hidden={!isCustomSparkle}
+                extra="Upload a small PNG/SVG with transparent background (e.g., star, diya, coin, snowflake)."
+                rules={
+                  isCustomSparkle && decorations.sparklesEnabled
+                    ? [{ validator: requireImage }]
+                    : []
+                }
+                {...UploadUtils.formItemProps}
+              >
+                <Upload {...UploadUtils.buttonPreviewProps}>
+                  <UploadUtils.CardContent />
+                </Upload>
+              </Form.Item>
+
+              <Row gutter={16}>
+                <Col xs={12} sm={6}>
+                  <Form.Item
+                    label="Sparkle Color"
+                    name={["tokens", "decorations", "sparkleColor"]}
+                  >
+                    <ColorPicker showText format="hex" disabledAlpha />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={6}>
+                  <Form.Item
+                    label="Intensity"
+                    name={["tokens", "decorations", "sparkleIntensity"]}
+                  >
+                    <Select
+                      options={[
+                        { value: "low", label: "Low (15)" },
+                        { value: "medium", label: "Medium (30)" },
+                        { value: "high", label: "High (50)" },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={6}>
+                  <Form.Item
+                    label="Fall Speed"
+                    name={["tokens", "decorations", "sparkleSpeed"]}
+                  >
+                    <Select
+                      options={[
+                        { value: "slow", label: "Slow" },
+                        { value: "normal", label: "Normal" },
+                        { value: "fast", label: "Fast" },
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} sm={6}>
+                  <Form.Item
+                    label="Size (px)"
+                    name={["tokens", "decorations", "sparkleSize"]}
+                  >
+                    <Slider min={8} max={36} />
                   </Form.Item>
                 </Col>
               </Row>
