@@ -26,6 +26,8 @@ import endpoints from "../../constants/endpoints";
 import routes from "../../constants/routes";
 import UploadUtils from "../../utilities/uploadUtils";
 import Garland from "./Garland";
+import ThemePictures, { toAssets, toFileLists } from "./ThemePictures";
+import { SITE_THEMES, hasDecorations } from "./siteThemes";
 
 const { Title, Paragraph } = Typography;
 
@@ -192,6 +194,7 @@ const AddTheme = () => {
   const [previewColors, setPreviewColors] = useState(DEFAULT_COLORS);
   const [previewRadius, setPreviewRadius] = useState(12);
   const decorations = Form.useWatch(["tokens", "decorations"], form) || {};
+  const themeName = Form.useWatch("theme_name", form) || "default";
   const isPictureGarland = decorations.garlandType === "image";
   const isCustomSparkle = decorations.sparkleType === "image";
 
@@ -215,6 +218,9 @@ const AddTheme = () => {
           form.setFieldsValue({
             name: theme.name,
             description: theme.description,
+            theme_name: theme.theme_name || "default",
+            assets: toFileLists(theme.assets),
+            decorate_page: theme.decorate_page !== false,
             isActive: theme.isActive,
             colors: mergedColors,
             tokens: {
@@ -265,6 +271,9 @@ const AddTheme = () => {
       const payload = {
         name: values.name,
         description: values.description,
+        theme_name: values.theme_name,
+        assets: toAssets(values.assets),
+        decorate_page: values.decorate_page,
         isActive: Boolean(values.isActive),
         colors: normalizedColors,
         tokens: {
@@ -349,6 +358,8 @@ const AddTheme = () => {
               onValuesChange={handleValuesChange}
               initialValues={{
                 isActive: false,
+                theme_name: "default",
+                decorate_page: true,
                 colors: DEFAULT_COLORS,
                 tokens: {
                   borderRadius: 12,
@@ -387,6 +398,31 @@ const AddTheme = () => {
                   placeholder="Optional notes about this theme"
                 />
               </Form.Item>
+
+              <Form.Item
+                label="Website Design"
+                name="theme_name"
+                extra="Decides which decorations the website shows. Standard adds none."
+              >
+                <Select
+                  options={Object.entries(SITE_THEMES).map(([value, { label }]) => ({
+                    value,
+                    label,
+                  }))}
+                />
+              </Form.Item>
+
+              <Form.Item
+                label="Page Decorations"
+                name="decorate_page"
+                valuePropName="checked"
+                hidden={!hasDecorations(themeName)}
+                extra="Decorates every section of the home page. Turn off to keep only the header, top banner, gift and skyline."
+              >
+                <Switch checkedChildren="On" unCheckedChildren="Off" />
+              </Form.Item>
+
+              <ThemePictures themeName={themeName} />
 
               <Title level={5} style={{ marginTop: 8, marginBottom: 16 }}>
                 Color Palette

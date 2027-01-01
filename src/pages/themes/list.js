@@ -5,12 +5,13 @@ import {
   Popconfirm,
   Result,
   Space,
+  Switch,
   Table,
   Tag,
   Typography,
   message,
 } from "antd";
-import { PlusOutlined, CheckCircleOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
+import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import PageHeader from "../../components/pageHeader";
 import PermissionChecker from "../../components/PermissionChecker";
@@ -18,6 +19,7 @@ import { UserContext } from "../../contexts/user";
 import requests from "../../utilities/api";
 import endpoints from "../../constants/endpoints";
 import routes from "../../constants/routes";
+import { SITE_THEMES, hasDecorations } from "./siteThemes";
 
 const { Text } = Typography;
 
@@ -31,6 +33,7 @@ const ThemesList = () => {
   const { user } = useContext(UserContext);
   const [themes, setThemes] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [savingId, setSavingId] = useState(null);
 
   const fetchThemes = useCallback(async () => {
     try {
@@ -52,17 +55,36 @@ const ThemesList = () => {
     }
   }, [user, fetchThemes]);
 
-  const handleActivate = async (id) => {
+  const save = async (id, request, success) => {
     try {
-      const api = requests();
-      await api.put(`${endpoints.activate_theme}/${id}`, {});
-      message.success("Theme activated successfully");
-      fetchThemes();
+      setSavingId(id);
+      await request(requests());
+      message.success(success);
+      await fetchThemes();
     } catch (err) {
-      console.error("Activate theme failed:", err);
-      message.error(err?.response?.data?.message || "Failed to activate theme");
+      console.error("Update theme failed:", err);
+      message.error(err?.response?.data?.message || "Failed to update theme");
+    } finally {
+      setSavingId(null);
     }
   };
+
+  const setActive = ({ id, name }, on) =>
+    save(
+      id,
+      (api) =>
+        on
+          ? api.put(`${endpoints.activate_theme}/${id}`, {})
+          : api.put(`${endpoints.update_theme}/${id}`, { isActive: false }),
+      on ? `${name} is now on the website` : `${name} is off. The default theme is back.`
+    );
+
+  const setDecorations = ({ id }, on) =>
+    save(
+      id,
+      (api) => api.put(`${endpoints.update_theme}/${id}`, { decorate_page: on }),
+      on ? "Page decorations are on" : "Page decorations are off"
+    );
 
   const handleDelete = async (id) => {
     try {
@@ -86,6 +108,10 @@ const ThemesList = () => {
     );
   }
 
+  // With no theme switched on, the website shows the default one.
+  const noneActive = !themes.some((theme) => theme.isActive);
+  const isLive = (theme) => theme.isActive || (noneActive && theme.isDefault);
+
   const columns = [
     {
       title: "Theme Name",
@@ -95,7 +121,7 @@ const ThemesList = () => {
         <Space direction="vertical" size={2}>
           <Space>
             <Text strong>{text}</Text>
-            {record.isActive && <Tag color="green">Active</Tag>}
+            {isLive(record) && <Tag color="green">Active</Tag>}
             {record.isDefault && <Tag color="blue">Default</Tag>}
           </Space>
           {record.description && (
@@ -105,6 +131,55 @@ const ThemesList = () => {
           )}
         </Space>
       ),
+    },
+    {
+      title: "Design",
+      dataIndex: "theme_name",
+      key: "theme_name",
+      render: (name) => SITE_THEMES[name]?.label || name || "-",
+    },
+    {
+      title: "On Website",
+      key: "isActive",
+      render: (_, record) => (
+        <PermissionChecker
+          requiredPermissions={["themes.update"]}
+          fallback={isLive(record) ? "On" : "Off"}
+        >
+          <Switch
+            aria-label={`Show ${record.name} on the website`}
+            checkedChildren="On"
+            unCheckedChildren="Off"
+            checked={isLive(record)}
+            loading={savingId === record.id}
+            // the default theme goes off by switching another one on
+            disabled={record.isDefault && isLive(record)}
+            onChange={(on) => setActive(record, on)}
+          />
+        </PermissionChecker>
+      ),
+    },
+    {
+      title: "Page Decorations",
+      key: "decorate_page",
+      render: (_, record) =>
+        hasDecorations(record.theme_name) ? (
+          <PermissionChecker
+            requiredPermissions={["themes.update"]}
+            fallback={record.decorate_page ? "On" : "Off"}
+          >
+            <Switch
+              aria-label={`Decorate the page with ${record.name}`}
+              checkedChildren="On"
+              unCheckedChildren="Off"
+              checked={record.decorate_page}
+              loading={savingId === record.id}
+              onChange={(on) => setDecorations(record, on)}
+            />
+          </PermissionChecker>
+        ) : (
+          "-"
+        ),
     },
     {
       title: "Palette Preview",
@@ -150,18 +225,6 @@ const ThemesList = () => {
       key: "actions",
       render: (_, record) => (
         <Space>
-          {!record.isActive && (
-            <PermissionChecker requiredPermissions={["themes.update"]}>
-              <Button
-                type="primary"
-                size="small"
-                icon={<CheckCircleOutlined />}
-                onClick={() => handleActivate(record.id)}
-              >
-                Activate
-              </Button>
-            </PermissionChecker>
-          )}
           <PermissionChecker requiredPermissions={["themes.update"]}>
             <Button
               size="small"
