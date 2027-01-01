@@ -49,6 +49,22 @@ export const SITE_THEMES = {
       { key: "skyline", label: "Rooftops", hint: "Above the footer. Wide, 2000 × 464." },
     ],
   },
+  republic: {
+    label: "Republic Day: Kartavya Path",
+    pictures: [
+      { key: "gate", label: "Marble India Gate", hint: "Home page banner. The silk shows through its arch. 900 × 1040." },
+      { key: "jets", label: "Three Gold Jets", hint: "Fly the loop in the home page banner. Facing right, 520 × 480." },
+      { key: "silk", label: "Silk Ribbons", hint: "Behind the three jets. Unrolls along their loop, so keep the same shape. 1300 × 1000." },
+      { key: "jet", label: "Climbing Jet", hint: "Climbs the right-hand edge as the page scrolls. Nose up, 200 × 290." },
+      { key: "trail", label: "Climbing Jet Silk", hint: "Under the climbing jet. 120 × 1400." },
+      { key: "logo", label: "Rosette", hint: "Pinned to the logo. 128 × 144." },
+      { key: "drape", label: "Silk Parade Drapery", hint: "Page decoration. Repeats sideways, so both ends must meet. 2100 × 358." },
+      { key: "marigold", label: "Marigold", hint: "Page decoration. Square, 300 × 300." },
+      { key: "drum", label: "Parade Drum", hint: "Page decoration. 620 × 600." },
+      { key: "bugle", label: "Brass Bugle", hint: "Page decoration. 700 × 520." },
+      { key: "skyline", label: "Kartavya Path", hint: "Above the footer. Wide, 2000 × 464." },
+    ],
+  },
 };
 
 export const hasDecorations = (themeName) =>
