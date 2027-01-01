@@ -35,6 +35,20 @@ export const SITE_THEMES = {
       { key: "skyline", label: "City Skyline", hint: "Above the footer. Wide, 2000 × 464." },
     ],
   },
+  sankranti: {
+    label: "Makar Sankranti: Golden Flight",
+    pictures: [
+      { key: "kite", label: "Main Kite", hint: "Flies over the home page banner. Its string is tied near the top left. 760 × 1100." },
+      { key: "kite-green", label: "Green Kite", hint: "Home page. 460 × 600." },
+      { key: "kite-saffron", label: "Saffron Kite", hint: "Home page. 460 × 600." },
+      { key: "logo", label: "Small Kite", hint: "On the logo, and climbs beside the page as it scrolls. 128 × 144." },
+      { key: "toran", label: "Marigold Garland", hint: "Page decoration. Repeats sideways, so both ends must meet. 1120 × 358." },
+      { key: "tilgul", label: "Til-gul in a Brass Pot", hint: "Page decoration. 620 × 600." },
+      { key: "spool", label: "String Spool", hint: "Holds the kite string in the home page banner on smaller desktops. 620 × 460." },
+      { key: "spool-roll", label: "Rolling Spool", hint: "Rolls down the page as it scrolls. Ten pictures of one turn side by side, 420 × 312 each: 4200 × 312." },
+      { key: "skyline", label: "Rooftops", hint: "Above the footer. Wide, 2000 × 464." },
+    ],
+  },
 };
 
 export const hasDecorations = (themeName) =>
